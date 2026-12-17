@@ -1,0 +1,27 @@
+name: Bug report
+description: Glide did something wrong or didn't work
+labels: [bug]
+body:
+  - type: textarea
+    attributes:
+      label: What did you ask, and what happened?
+      description: Your words (or typed command), what Glide did, and what you expected.
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: App you were using
+      placeholder: e.g. Chrome, VS Code, Finder
+  - type: dropdown
+    attributes:
+      label: Model
+      options: [Gemini Live, OpenAI Realtime]
+  - type: input
+    attributes:
+      label: macOS and Glide version
+      placeholder: e.g. macOS 26.1, Glide 0.1.0
+  - type: textarea
+    attributes:
+      label: Session log (optional)
+      description: From ~/Library/Logs/Glide/sessions/. Remove anything private before pasting.
+      render: text

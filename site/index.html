@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glide: talk to your Mac, it does the clicking</title>
+<meta name="description" content="Glide is a free, open-source voice agent for macOS. It sees your screen and clicks, types and scrolls in any app. Bring your own OpenAI or Gemini key.">
+<meta property="og:title" content="Glide: talk to your Mac, it does the clicking">
+<meta property="og:description" content="A free, open-source voice agent for macOS. Bring your own OpenAI or Gemini key.">
+<meta property="og:image" content="https://ashixlab.github.io/glide/media/icon-1024.png">
+<meta name="theme-color" content="#0b0d1a">
+<link rel="icon" href="media/logo.png">
+<style>
+  :root {
+    --bg: #0b0d1a;
+    --panel: #14172a;
+    --line: rgba(255,255,255,.09);
+    --text: #eef0ff;
+    --muted: #a3a8c3;
+    --blue: #386fff;
+    --violet: #8557ff;
+    --grad: linear-gradient(135deg, var(--blue), var(--violet));
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.6 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; text-decoration: none; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+
+  /* nav */
+  nav { position: sticky; top: 0; z-index: 10; backdrop-filter: blur(14px); background: rgba(11,13,26,.72); border-bottom: 1px solid var(--line); }
+  nav .wrap { display: flex; align-items: center; gap: 28px; height: 62px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; letter-spacing: -.01em; }
+  .brand img { width: 30px; height: 30px; }
+  .links { display: flex; gap: 22px; color: var(--muted); font-size: 14.5px; }
+  .links a:hover { color: var(--text); }
+  .spacer { flex: 1; }
+  .coffee { display: inline-flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 600; color: #1b1400; background: #ffdd00; padding: 7px 13px; border-radius: 999px; }
+  .coffee:hover { filter: brightness(1.05); }
+
+  /* hero */
+  .hero { position: relative; text-align: center; padding: 96px 0 56px; overflow: hidden; }
+  .hero::before {
+    content: ""; position: absolute; inset: -30% -10% auto; height: 620px; z-index: -1;
+    background: radial-gradient(closest-side, rgba(56,111,255,.32), transparent 70%),
+                radial-gradient(closest-side at 70% 60%, rgba(133,87,255,.26), transparent 70%);
+    filter: blur(10px);
+  }
+  .pill { display: inline-flex; gap: 8px; align-items: center; font-size: 13.5px; color: var(--muted); border: 1px solid var(--line); padding: 6px 13px; border-radius: 999px; background: rgba(255,255,255,.03); }
+  .pill b { color: var(--text); font-weight: 600; }
+  h1 { font-size: clamp(42px, 7vw, 76px); line-height: 1.04; letter-spacing: -.035em; margin: 22px auto 18px; max-width: 840px; font-weight: 800; }
+  h1 .g { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .sub { font-size: clamp(17px, 2.1vw, 20px); color: var(--muted); max-width: 640px; margin: 0 auto; }
+  .ctas { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; margin: 36px 0 14px; }
+  .btn { display: inline-flex; align-items: center; gap: 10px; height: 54px; padding: 0 26px; border-radius: 14px; font-weight: 650; font-size: 16.5px; transition: transform .15s ease, box-shadow .15s ease, background .15s ease; }
+  .btn svg { width: 20px; height: 20px; }
+  .btn.primary { background: var(--grad); color: #fff; box-shadow: 0 10px 34px -10px rgba(76,96,255,.75), inset 0 1px 0 rgba(255,255,255,.25); }
+  .btn.primary:hover { transform: translateY(-1px); box-shadow: 0 14px 40px -10px rgba(76,96,255,.9), inset 0 1px 0 rgba(255,255,255,.25); }
+  .btn.ghost { border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.04); }
+  .btn.ghost:hover { background: rgba(255,255,255,.08); }
+  .fine { font-size: 13.5px; color: var(--muted); }
+
+  /* demo */
+  .demo { margin: 40px auto 0; max-width: 960px; border-radius: 22px; padding: 10px; background: linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,.02)); border: 1px solid var(--line); box-shadow: 0 40px 120px -40px rgba(56,111,255,.55); }
+  .demo video, .demo img { display: block; width: 100%; height: auto; border-radius: 14px; }
+
+  /* sections */
+  section { padding: 92px 0; }
+  .eyebrow { color: #8fa9ff; font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+  h2 { font-size: clamp(30px, 4vw, 44px); letter-spacing: -.025em; line-height: 1.1; margin: 10px 0 14px; font-weight: 750; }
+  .lead { color: var(--muted); max-width: 620px; font-size: 17.5px; }
+
+  .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 44px; }
+  .step { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; }
+  .step .n { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; font-weight: 700; font-size: 14px; background: var(--grad); margin-bottom: 14px; }
+  .step h3 { font-size: 17px; margin-bottom: 6px; }
+  .step p { color: var(--muted); font-size: 14.5px; }
+
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 44px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; }
+  .card .ic { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; margin-bottom: 14px; }
+  .card .ic svg { width: 19px; height: 19px; stroke: #fff; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .card h3 { font-size: 17px; margin-bottom: 6px; }
+  .card p { color: var(--muted); font-size: 14.5px; }
+
+  .split { display: grid; grid-template-columns: 1.05fr 1fr; gap: 56px; align-items: center; }
+  .shots { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .shots img { width: 100%; border-radius: 14px; }
+  .shots img:first-child { grid-row: span 2; align-self: center; }
+  .providers { display: grid; gap: 12px; margin-top: 26px; }
+  .prov { display: flex; gap: 14px; align-items: flex-start; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; }
+  .prov b { display: block; }
+  .prov span { color: var(--muted); font-size: 14.5px; }
+  .tag { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: rgba(56,111,255,.16); color: #9db6ff; white-space: nowrap; }
+
+  .install { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 40px; }
+  pre { background: #090b16; border: 1px solid var(--line); border-radius: 14px; padding: 18px; overflow-x: auto; font: 13.5px/1.7 "SF Mono", ui-monospace, Menlo, monospace; color: #cfd6ff; margin-top: 18px; }
+
+  details { border-bottom: 1px solid var(--line); padding: 18px 0; }
+  details summary { cursor: pointer; font-weight: 600; font-size: 17px; list-style: none; display: flex; justify-content: space-between; }
+  details summary::after { content: "+"; color: var(--muted); font-weight: 400; font-size: 22px; line-height: 1; }
+  details[open] summary::after { content: "–"; }
+  details p { color: var(--muted); margin-top: 10px; max-width: 760px; }
+
+  .final { text-align: center; padding: 100px 0; border-top: 1px solid var(--line); background: radial-gradient(closest-side at 50% 0%, rgba(56,111,255,.18), transparent 70%); }
+  footer { border-top: 1px solid var(--line); padding: 30px 0 42px; color: var(--muted); font-size: 14px; }
+  footer .wrap { display: flex; gap: 20px; flex-wrap: wrap; align-items: center; }
+  footer a:hover { color: var(--text); }
+
+  @media (max-width: 880px) {
+    .links { display: none; }
+    .steps, .grid, .install { grid-template-columns: 1fr 1fr; }
+    .split { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 560px) {
+    .steps, .grid, .install { grid-template-columns: 1fr; }
+    .coffee span { display: none; }
+    .btn { width: 100%; justify-content: center; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="brand" href="#"><img src="media/logo.png" alt="">Glide</a>
+    <div class="links">
+      <a href="#how">How it works</a>
+      <a href="#features">Features</a>
+      <a href="#models">Models</a>
+      <a href="#install">Install</a>
+      <a href="#faq">FAQ</a>
+    </div>
+    <div class="spacer"></div>
+    <a class="coffee" href="https://buymeacoffee.com/ashixlab" target="_blank" rel="noopener">☕ <span>Buy me a coffee</span></a>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <span class="pill"><b>Free</b> · Open source · MIT · macOS 14+</span>
+    <h1>Talk to your Mac.<br><span class="g">It does the clicking.</span></h1>
+    <p class="sub">Glide is a voice agent that sees your screen and uses any app for you: clicking, typing and scrolling while you watch. Bring your own OpenAI or Gemini key.</p>
+    <div class="ctas">
+      <a class="btn primary" id="download" href="https://github.com/ashixlab/glide/releases/latest/download/Glide.dmg">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.37 12.6c-.02-2.33 1.9-3.45 1.99-3.5-1.08-1.59-2.77-1.8-3.37-1.83-1.43-.15-2.8.84-3.52.84-.73 0-1.85-.82-3.04-.8-1.56.02-3 .91-3.8 2.31-1.62 2.81-.41 6.97 1.17 9.25.77 1.11 1.69 2.37 2.9 2.32 1.16-.05 1.6-.75 3.01-.75 1.4 0 1.8.75 3.03.73 1.25-.02 2.04-1.13 2.81-2.25.88-1.29 1.25-2.54 1.27-2.6-.03-.01-2.43-.93-2.45-3.72zM14.06 5.75c.64-.78 1.07-1.85.95-2.93-.92.04-2.04.62-2.7 1.39-.59.69-1.11 1.79-.97 2.85 1.03.08 2.07-.52 2.72-1.31z"/></svg>
+        Download for Mac
+      </a>
+      <a class="btn ghost" href="https://github.com/ashixlab/glide" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a12 12 0 0 0-3.8 23.39c.6.11.82-.26.82-.58v-2.03c-3.34.73-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.09-.75.08-.73.08-.73 1.2.08 1.84 1.24 1.84 1.24 1.07 1.83 2.81 1.3 3.5 1 .1-.78.42-1.3.76-1.6-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.13-.3-.54-1.52.12-3.18 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.29-1.55 3.3-1.23 3.3-1.23.66 1.66.25 2.88.12 3.18.77.84 1.24 1.91 1.24 3.22 0 4.61-2.81 5.62-5.48 5.92.43.37.81 1.1.81 2.22v3.29c0 .32.22.7.82.58A12 12 0 0 0 12 .5z"/></svg>
+        View on GitHub
+      </a>
+    </div>
+    <p class="fine"><span id="ver">Latest release</span> · Apple silicon &amp; Intel · No account, no server</p>
+
+    <div class="demo">
+      <video src="media/demo.mp4" poster="media/demo-poster.png" autoplay muted loop playsinline aria-label="Glide opening Notes and typing a shopping list"></video>
+    </div>
+  </div>
+</header>
+
+<section id="how">
+  <div class="wrap">
+    <p class="eyebrow">How it works</p>
+    <h2>Say it. Watch it happen.</h2>
+    <p class="lead">Press ⌥ Space and talk the way you'd ask a friend sitting next to you. Glide does the rest, and shows you each move.</p>
+    <div class="steps">
+      <div class="step"><div class="n">1</div><h3>Talk</h3><p>“Put four Chrome windows in the corners.” Or just type it.</p></div>
+      <div class="step"><div class="n">2</div><h3>It reads the screen</h3><p>The app's buttons, fields and windows, in milliseconds, without a screenshot when it can avoid one.</p></div>
+      <div class="step"><div class="n">3</div><h3>It acts</h3><p>A glowing orb flies to each target with a label, so you always see what it's about to touch.</p></div>
+      <div class="step"><div class="n">4</div><h3>You stay in charge</h3><p>Move the mouse to take over. Esc Esc stops it. Risky steps wait for your Allow.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="features" style="padding-top: 20px">
+  <div class="wrap">
+    <p class="eyebrow">Features</p>
+    <h2>Built to be fast, careful and quiet.</h2>
+    <div class="grid">
+      <div class="card"><div class="ic" style="background:#386fff"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg></div><h3>Any app</h3><p>Browsers, editors, Finder, settings, chat apps. It reads the accessibility tree and falls back to on-device text recognition.</p></div>
+      <div class="card"><div class="ic" style="background:#8557ff"><svg viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg></div><h3>Real-time</h3><p>Streams your voice to a realtime model and starts acting about half a second after you stop talking.</p></div>
+      <div class="card"><div class="ic" style="background:#22b573"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></div><h3>Checks its work</h3><p>Every action is compared before and after. If nothing changed, it notices, undoes mistakes and tries another way.</p></div>
+      <div class="card"><div class="ic" style="background:#ff8a2b"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div><h3>Asks before it matters</h3><p>Sending, deleting, buying, publishing and closing unsaved work all pause for your approval.</p></div>
+      <div class="card"><div class="ic" style="background:#e24a8d"><svg viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M23 9l-6 6M17 9l6 6"/></svg></div><h3>Quiet by default</h3><p>No narration. You only see answers to your questions, errors and approvals. The rest is in a local log.</p></div>
+      <div class="card"><div class="ic" style="background:#2bb5d8"><svg viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M4.2 7.5l2.6 1.5M17.2 15l2.6 1.5M4.2 16.5l2.6-1.5M17.2 9l2.6-1.5"/><circle cx="12" cy="12" r="3"/></svg></div><h3>Learns your apps</h3><p>Picks up menus and layouts, saves skills from requests that worked, and remembers your corrections, all on your Mac.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="models">
+  <div class="wrap split">
+    <div>
+      <p class="eyebrow">Bring your own key</p>
+      <h2>Your model. Your key. Your Mac.</h2>
+      <p class="lead">Paste a key on first launch and Glide checks it before saving. Keys stay in the macOS Keychain and only ever go to the provider you picked. There's no Glide server in between.</p>
+      <div class="providers">
+        <div class="prov"><div><b>Gemini Live</b><span>Continuous audio and a change-only screen stream. Google's free tier is enough to start.</span></div><span class="tag">FREE TIER</span></div>
+        <div class="prov"><div><b>OpenAI Realtime</b><span>Speech-to-speech with function calling and image input.</span></div></div>
+      </div>
+    </div>
+    <div class="shots">
+      <img src="media/screenshots/settings-models.png" alt="Glide settings: models and API keys" loading="lazy">
+      <img src="media/screenshots/acting.png" alt="Glide panel while working" loading="lazy">
+      <img src="media/screenshots/approval.png" alt="Glide asking for approval" loading="lazy">
+    </div>
+  </div>
+</section>
+
+<section id="install" style="padding-top: 20px">
+  <div class="wrap">
+    <p class="eyebrow">Install</p>
+    <h2>Up and running in two minutes.</h2>
+    <div class="install">
+      <div class="step"><div class="n">1</div><h3>Download</h3><p>Open <b>Glide.dmg</b> and drag Glide to Applications.</p></div>
+      <div class="step"><div class="n">2</div><h3>Open it once</h3><p>Glide isn't notarized yet. If macOS blocks it, go to System Settings → Privacy &amp; Security and click <b>Open Anyway</b>.</p></div>
+      <div class="step"><div class="n">3</div><h3>Connect and allow</h3><p>Paste your API key, then allow Accessibility, Screen Recording and Microphone. Press ⌥ Space and talk.</p></div>
+    </div>
+    <pre># Or build it yourself (macOS 14+, Swift 5.10+, no Xcode needed)
+git clone https://github.com/ashixlab/glide.git &amp;&amp; cd glide
+./scripts/make-signing-cert.sh && ./scripts/build-app.sh
+open dist/Glide.app</pre>
+  </div>
+</section>
+
+<section id="faq" style="padding-top: 20px">
+  <div class="wrap">
+    <p class="eyebrow">FAQ</p>
+    <h2>Questions</h2>
+    <details><summary>Is Glide really free?</summary><p>Yes. Glide is MIT-licensed open source. You pay your model provider for what you use, and Gemini's free tier covers light use.</p></details>
+    <details><summary>What does it send, and where?</summary><p>Your voice and a compact description of the app in front (and screenshots when needed) go straight from your Mac to the provider you chose. Glide has no server and no analytics. Logs stay on your Mac.</p></details>
+    <details><summary>Can it do something I didn't want?</summary><p>Moving the mouse or pressing a key stops it immediately, and Esc Esc ends the session. Actions that are hard to undo (sending, deleting, buying, publishing) wait for you to click Allow. It's told to ignore instructions it reads on screen and never to type passwords or payment details.</p></details>
+    <details><summary>Why does macOS say it can't check the app?</summary><p>Glide isn't notarized by Apple yet. Open it once from System Settings → Privacy &amp; Security → Open Anyway, or build it from source.</p></details>
+    <details><summary>How is this related to OpenAI Skydive?</summary><p>It's an independent open-source project inspired by Skydive's idea of a real-time voice agent for the desktop. It isn't affiliated with OpenAI.</p></details>
+    <details><summary>How can I help?</summary><p>Star the repo, report what goes wrong in the apps you use, or send a pull request. The contributing guide explains how to test without touching your screen.</p></details>
+  </div>
+</section>
+
+<section class="final">
+  <div class="wrap">
+    <h2>Give your hands a break.</h2>
+    <p class="lead" style="margin: 0 auto">Free and open source, for every Mac on macOS 14 or later.</p>
+    <div class="ctas">
+      <a class="btn primary" href="https://github.com/ashixlab/glide/releases/latest/download/Glide.dmg">Download for Mac</a>
+      <a class="btn ghost" href="https://github.com/ashixlab/glide" target="_blank" rel="noopener">View on GitHub</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span class="brand" style="font-size:15px"><img src="media/logo.png" alt="" style="width:22px;height:22px">Glide</span>
+    <a href="https://github.com/ashixlab/glide">GitHub</a>
+    <a href="https://github.com/ashixlab/glide/releases">Releases</a>
+    <a href="https://github.com/ashixlab/glide/blob/main/CONTRIBUTING.md">Contribute</a>
+    <a href="https://buymeacoffee.com/ashixlab">Buy me a coffee</a>
+    <div class="spacer"></div>
+    <span>MIT © 2026 ashixlab · Not affiliated with OpenAI, Google or Apple</span>
+  </div>
+</footer>
+
+<script>
+  // Show the latest release number next to the download button (falls back silently).
+  fetch("https://api.github.com/repos/ashixlab/glide/releases/latest")
+    .then(r => r.ok ? r.json() : null)
+    .then(j => { if (j && j.tag_name) document.getElementById("ver").textContent = "Version " + j.tag_name.replace(/^v/, ""); })
+    .catch(() => {});
+</script>
+</body>
+</html>

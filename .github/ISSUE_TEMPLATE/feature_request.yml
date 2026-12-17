@@ -1,0 +1,12 @@
+name: Feature request
+description: Suggest an idea for Glide
+labels: [enhancement]
+body:
+  - type: textarea
+    attributes:
+      label: What would you like Glide to do?
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Why does it matter to you?
