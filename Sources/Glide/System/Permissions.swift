@@ -12,7 +12,10 @@ enum Permissions {
     private(set) static var captureWorks = true
 
     /// Re-checks that screen capture really works (call periodically while it's missing).
+    /// Never asks ScreenCaptureKit unless macOS already says access is granted: for an app without
+    /// access, every ScreenCaptureKit query makes macOS show its "would like to record" prompt again.
     static func refreshCapture(_ done: (() -> Void)? = nil) {
+        guard CGPreflightScreenCaptureAccess() else { DispatchQueue.main.async { done?() }; return }
         Task.detached {
             let ok = ((try? await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true))?.displays.count ?? 0) > 0
             await MainActor.run { captureWorks = ok; done?() }
@@ -68,12 +71,16 @@ enum PermissionDiagnostics {
                          "AXIsProcessTrusted: \(AXIsProcessTrusted())",
                          "CGPreflightScreenCaptureAccess: \(CGPreflightScreenCaptureAccess())",
                          "microphone: \(AVCaptureDevice.authorizationStatus(for: .audio).rawValue)"]
-            do {
-                let c = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
-                lines.append("SCShareableContent: ok, \(c.displays.count) displays, \(c.windows.count) windows")
-                if c.displays.isEmpty { Permissions.refreshCapture() }
-            } catch {
-                lines.append("SCShareableContent: error \(error)")
+            if !CGPreflightScreenCaptureAccess() {
+                lines.append("SCShareableContent: not checked (no Screen Recording access; checking would re-prompt)")
+            } else {
+                do {
+                    let c = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
+                    lines.append("SCShareableContent: ok, \(c.displays.count) displays, \(c.windows.count) windows")
+                    if c.displays.isEmpty { Permissions.refreshCapture() }
+                } catch {
+                    lines.append("SCShareableContent: error \(error)")
+                }
             }
             var code: SecCode?
             if SecCodeCopySelf([], &code) == errSecSuccess, let code {

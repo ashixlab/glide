@@ -24,12 +24,21 @@ final class ScreenCapture {
     private var cachedContent: SCShareableContent?
     private var cachedAt = Date.distantPast
 
-    func capture() async throws -> ScreenFrame {
-        if cachedContent == nil || Date().timeIntervalSince(cachedAt) > 5 {
-            cachedContent = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
-            cachedAt = Date()
+    /// The screen list, cached for 5 s. Refuses without Screen Recording access: asking ScreenCaptureKit
+    /// anyway makes macOS show its permission prompt again, which would happen every second during a session.
+    private func shareableContent() async throws -> SCShareableContent {
+        guard CGPreflightScreenCaptureAccess() else {
+            throw NSError(domain: "capture", code: 5, userInfo: [NSLocalizedDescriptionKey: "Screen Recording is not allowed"])
         }
-        guard let content = cachedContent else { throw NSError(domain: "capture", code: 1) }
+        if let c = cachedContent, Date().timeIntervalSince(cachedAt) < 5 { return c }
+        let c = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
+        cachedContent = c
+        cachedAt = Date()
+        return c
+    }
+
+    func capture() async throws -> ScreenFrame {
+        let content = try await shareableContent()
         let mainID = CGMainDisplayID()
         guard let display = content.displays.first(where: { $0.displayID == mainID }) ?? content.displays.first else {
             throw NSError(domain: "capture", code: 2, userInfo: [NSLocalizedDescriptionKey: "No display"])
@@ -56,11 +65,7 @@ final class ScreenCapture {
     /// Captures `region` (screen points) as a CGImage up to `maxWidth` px wide. Small regions come out
     /// magnified (up to the display's native resolution), which is what zooming is for.
     func captureRegion(_ region: CGRect, maxWidth: CGFloat = 1280, includeSelf: Bool = false) async throws -> CGImage {
-        if cachedContent == nil || Date().timeIntervalSince(cachedAt) > 5 {
-            cachedContent = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
-            cachedAt = Date()
-        }
-        guard let content = cachedContent else { throw NSError(domain: "capture", code: 1) }
+        let content = try await shareableContent()
         let mainID = CGMainDisplayID()
         guard let display = content.displays.first(where: { $0.displayID == mainID }) ?? content.displays.first else {
             throw NSError(domain: "capture", code: 2)
