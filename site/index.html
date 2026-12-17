@@ -23,7 +23,7 @@
     --radius: 18px;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html { scroll-behavior: smooth; }
+  html { scroll-behavior: smooth; scroll-padding-top: 72px; }
   body {
     background: var(--bg);
     color: var(--text);
@@ -113,15 +113,64 @@
   footer .wrap { display: flex; gap: 20px; flex-wrap: wrap; align-items: center; }
   footer a:hover { color: var(--text); }
 
-  @media (max-width: 880px) {
+  /* mobile menu */
+  .menu-btn { display: none; width: 40px; height: 40px; border-radius: 11px; border: 1px solid var(--line); background: rgba(255,255,255,.04); color: var(--text); cursor: pointer; place-items: center; }
+  .menu-btn svg { width: 18px; height: 18px; }
+  .menu { display: none; position: absolute; left: 0; right: 0; top: 62px; background: #0b0d1a; border-bottom: 1px solid var(--line); padding: 8px 24px 20px; box-shadow: 0 24px 40px -12px rgba(0,0,0,.6); }
+  .menu a { display: block; padding: 13px 2px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 16px; }
+  .menu a:last-child { border-bottom: 0; }
+  .menu .btn { display: flex; margin-top: 14px; width: 100%; justify-content: center; color: #fff; border-bottom: 0; }
+  nav.open .menu { display: block; }
+
+  /* tablet */
+  @media (max-width: 960px) {
     .links { display: none; }
-    .steps, .grid, .install { grid-template-columns: 1fr 1fr; }
-    .split { grid-template-columns: 1fr; }
+    .menu-btn { display: grid; }
+    section { padding: 72px 0; }
+    .steps, .grid { grid-template-columns: 1fr 1fr; }
+    .install { grid-template-columns: 1fr 1fr 1fr; }
+    .split { grid-template-columns: 1fr; gap: 40px; }
+    .shots { max-width: 620px; margin: 0 auto; }
   }
-  @media (max-width: 560px) {
-    .steps, .grid, .install { grid-template-columns: 1fr; }
+
+  /* phone */
+  @media (max-width: 640px) {
+    .wrap { padding: 0 18px; }
+    nav .wrap { gap: 12px; }
     .coffee span { display: none; }
-    .btn { width: 100%; justify-content: center; }
+    .coffee { padding: 0; width: 40px; height: 40px; justify-content: center; font-size: 17px; }
+    .hero { padding: 52px 0 36px; }
+    .hero::before { height: 420px; }
+    h1 { margin: 18px auto 14px; }
+    .ctas { margin: 28px 0 12px; gap: 10px; }
+    .btn { width: 100%; justify-content: center; height: 52px; }
+    .demo { margin-top: 28px; padding: 5px; border-radius: 14px; }
+    .demo video, .demo img { border-radius: 10px; }
+    section { padding: 56px 0; }
+    #features, #install, #faq { padding-top: 8px !important; }
+    h2 { margin-bottom: 10px; }
+    .lead { font-size: 16px; }
+
+    /* compact cards: icon on the left, text on the right */
+    .steps, .grid, .install { grid-template-columns: 1fr; gap: 10px; margin-top: 28px; }
+    .step, .card { display: grid; grid-template-columns: auto 1fr; column-gap: 14px; align-items: start; padding: 16px; border-radius: 14px; }
+    .step .n, .card .ic { grid-row: span 2; margin: 2px 0 0; }
+    .step h3, .card h3 { font-size: 16px; margin-bottom: 2px; }
+    .step p, .card p { font-size: 14px; }
+
+    /* screenshots become a swipeable row */
+    .shots { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -18px; padding: 4px 18px 10px; max-width: none; scrollbar-width: none; }
+    .shots::-webkit-scrollbar { display: none; }
+    .shots img { flex: 0 0 78%; scroll-snap-align: center; }
+    .shots img:first-child { grid-row: auto; }
+    .prov { flex-direction: column; gap: 8px; }
+    .tag { align-self: flex-start; order: -1; }
+
+    pre { white-space: pre-wrap; word-break: break-word; font-size: 12.5px; padding: 14px; }
+    details summary { font-size: 16px; gap: 12px; }
+    .final { padding: 64px 0; }
+    footer .wrap { flex-direction: column; align-items: flex-start; gap: 12px; }
+    footer .spacer { display: none; }
   }
 </style>
 </head>
@@ -138,7 +187,19 @@
       <a href="#faq">FAQ</a>
     </div>
     <div class="spacer"></div>
-    <a class="coffee" href="https://buymeacoffee.com/ashixlab" target="_blank" rel="noopener">☕ <span>Buy me a coffee</span></a>
+    <a class="coffee" href="https://buymeacoffee.com/ashixlab" target="_blank" rel="noopener" aria-label="Buy me a coffee">☕ <span>Buy me a coffee</span></a>
+    <button class="menu-btn" aria-label="Menu" aria-expanded="false" onclick="toggleMenu()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+  </div>
+  <div class="menu" onclick="if (event.target.tagName === 'A') toggleMenu(false)">
+    <a href="#how">How it works</a>
+    <a href="#features">Features</a>
+    <a href="#models">Models</a>
+    <a href="#install">Install</a>
+    <a href="#faq">FAQ</a>
+    <a href="https://github.com/ashixlab/glide" target="_blank" rel="noopener">GitHub</a>
+    <a class="btn primary" href="https://github.com/ashixlab/glide/releases/latest/download/Glide.dmg">Download for Mac</a>
   </div>
 </nav>
 
@@ -266,6 +327,13 @@ open dist/Glide.app</pre>
 </footer>
 
 <script>
+  function toggleMenu(force) {
+    const nav = document.querySelector("nav");
+    const open = typeof force === "boolean" ? force : !nav.classList.contains("open");
+    nav.classList.toggle("open", open);
+    document.querySelector(".menu-btn").setAttribute("aria-expanded", open);
+  }
+  window.addEventListener("resize", () => { if (innerWidth > 960) toggleMenu(false); });
   // Show the latest release number next to the download button (falls back silently).
   fetch("https://api.github.com/repos/ashixlab/glide/releases/latest")
     .then(r => r.ok ? r.json() : null)
